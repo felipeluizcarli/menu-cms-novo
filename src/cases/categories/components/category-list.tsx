@@ -1,9 +1,13 @@
 
-import { useCategories, useDeleteCategory } from "../hooks/use-category";
-import type { CategoryDTO } from "../dtos/category.dto";
+import {
+  useCategories,
+  useDeleteCategory,
+} from "../hooks/use-category";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Utensils } from "lucide-react";
+import { Toast } from "@base-ui/react/toast";
 
 import {
   Table,
@@ -14,18 +18,36 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import type { CategoryDTO } from "../dtos/categories.dto";
+
 interface CategoryListProps {
   onEdit: (category: CategoryDTO) => void;
 }
 
 export function CategoryList({ onEdit }: CategoryListProps) {
-  const { data: categories = [], isLoading, isError } = useCategories();
+  const {
+    data: categories = [],
+    isLoading,
+    isError,
+  } = useCategories();
 
   const deleteCategory = useDeleteCategory();
+  const toastManager = Toast.useToastManager();
 
   function handleDelete(id: string) {
     if (confirm("Deseja realmente excluir esta categoria?")) {
-      deleteCategory.mutate(id);
+      deleteCategory.mutate(id, {
+        onSuccess: () => {
+          toastManager.add({
+            title: "Categoria excluída com sucesso!",
+          });
+        },
+        onError: () => {
+          toastManager.add({
+            title: "Erro ao excluir categoria.",
+          });
+        },
+      });
     }
   }
 
@@ -48,6 +70,7 @@ export function CategoryList({ onEdit }: CategoryListProps) {
           <TableRow>
             <TableHead>Nome</TableHead>
             <TableHead>Ícone</TableHead>
+            <TableHead>Ordem</TableHead>
             <TableHead>Situação</TableHead>
             <TableHead>Ações</TableHead>
           </TableRow>
@@ -61,11 +84,28 @@ export function CategoryList({ onEdit }: CategoryListProps) {
               </TableCell>
 
               <TableCell>
-                {category.icon ?? "-"}
+                {category.icon &&
+                !category.icon.includes("SEU_PROJECT_ID") ? (
+                  <img
+                    src={category.icon}
+                    alt={category.name}
+                    className="h-8 w-8 object-contain"
+                  />
+                ) : (
+                  <Utensils className="h-6 w-6 text-muted-foreground" />
+                )}
               </TableCell>
 
               <TableCell>
-                <Badge variant={category.active ? "default" : "secondary"}>
+                {category.displayOrder}
+              </TableCell>
+
+              <TableCell>
+                <Badge
+                  variant={
+                    category.active ? "default" : "secondary"
+                  }
+                >
                   {category.active ? "Ativa" : "Inativa"}
                 </Badge>
               </TableCell>
@@ -94,12 +134,6 @@ export function CategoryList({ onEdit }: CategoryListProps) {
           ))}
         </TableBody>
       </Table>
-
-      {deleteCategory.isError && (
-        <p className="p-4 text-sm text-red-500">
-          Erro ao excluir categoria.
-        </p>
-      )}
     </div>
   );
 }

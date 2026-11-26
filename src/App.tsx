@@ -1,38 +1,92 @@
 
-import { useState } from "react";
-import { CategoryList } from "@/cases/categories/components/category-list";
-import { CategoryForm } from "@/cases/categories/components/category-form";
-import type { CategoryDTO } from "./cases/categories/dtos/categories.dto";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
+import { AdminLayout } from "@/layouts/admin-layout";
+import { EmployeeLayout } from "@/layouts/employee-layout";
+import { KitchenLayout } from "@/layouts/kitchen-layout";
+
+import { LoginPage } from "@/pages/login-page";
+import { ProtectedRoute } from "@/auth/protected-route";
+
+import { CategoryPage } from "@/pages/admin/category-page";
+import { ProductPage } from "@/pages/admin/product-page";
+import { SpotPage } from "@/pages/admin/spot-page";
+import { GuestCheckPage } from "@/pages/admin/guest-check-page";
+import { OrderPage } from "@/pages/admin/order-page";
+
+import { EmployeeSpotPage } from "@/pages/employee/spot-page";
+import { EmployeeOrderPage } from "@/pages/employee/order-page";
+import { EmployeeDeliveryPage } from "@/pages/employee/delivery-page";
+
+import { KitchenOrderPage } from "@/pages/kitchen/order-page";
 
 function App() {
-  const [selectedCategory, setSelectedCategory] =
-    useState<CategoryDTO | undefined>(undefined);
-
   return (
-    <main className="min-h-screen p-6">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="mb-6 text-2xl font-bold">
-          Gerenciamento de Categorias
-        </h1>
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={<Navigate to="/login" replace />}
+        />
 
-        <div className="mb-6 rounded-xl border p-6">
-          <h2 className="mb-4 text-lg font-semibold">
-            {selectedCategory
-              ? "Editar categoria"
-              : "Nova categoria"}
-          </h2>
+        <Route path="/login" element={<LoginPage />} />
 
-          <CategoryForm
-            key={selectedCategory?.id ?? "new"}
-            category={selectedCategory}
-            onCancel={() => setSelectedCategory(undefined)}
-          />
-        </div>
+        {/* Painel Administrativo */}
 
-        <CategoryList onEdit={setSelectedCategory} />
-      </div>
-    </main>
+        <Route element={<ProtectedRoute role="admin" />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route
+              index
+              element={<Navigate to="categories" replace />}
+            />
+
+            <Route path="categories" element={<CategoryPage />} />
+            <Route path="products" element={<ProductPage />} />
+            <Route path="spots" element={<SpotPage />} />
+            <Route path="guest-checks" element={<GuestCheckPage />} />
+            <Route path="orders" element={<OrderPage />} />
+          </Route>
+        </Route>
+
+        {/* Painel do Funcionário */}
+
+        <Route element={<ProtectedRoute role="employee" />}>
+          <Route path="/employee" element={<EmployeeLayout />}>
+            <Route
+              index
+              element={<Navigate to="spots" replace />}
+            />
+
+            <Route path="spots" element={<EmployeeSpotPage />} />
+            <Route path="orders" element={<EmployeeOrderPage />} />
+            <Route path="delivery" element={<EmployeeDeliveryPage />} />
+          </Route>
+        </Route>
+
+        {/* Painel do Cozinheiro */}
+
+        <Route element={<ProtectedRoute role="kitchen" />}>
+          <Route path="/kitchen" element={<KitchenLayout />}>
+            <Route
+              index
+              element={<Navigate to="orders" replace />}
+            />
+
+            <Route path="orders" element={<KitchenOrderPage />} />
+          </Route>
+        </Route>
+
+        <Route
+          path="*"
+          element={<Navigate to="/login" replace />}
+        />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

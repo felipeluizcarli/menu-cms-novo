@@ -1,11 +1,18 @@
 
 import { useState } from "react";
 import type { SyntheticEvent } from "react";
+import { Toast } from "@base-ui/react/toast";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import {useCreateCategory,useUpdateCategory,} from "../hooks/use-category";
+
+import {
+  useCreateCategory,
+  useUpdateCategory,
+} from "../hooks/use-category";
+
 import type { CategoryDTO } from "../dtos/categories.dto";
 
 interface CategoryFormProps {
@@ -19,7 +26,12 @@ export function CategoryForm({
 }: CategoryFormProps) {
   const [name, setName] = useState(category?.name ?? "");
   const [icon, setIcon] = useState(category?.icon ?? "");
+  const [displayOrder, setDisplayOrder] = useState(
+    String(category?.displayOrder ?? 0)
+  );
   const [active, setActive] = useState(category?.active ?? true);
+
+  const toastManager = Toast.useToastManager();
 
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -29,17 +41,36 @@ export function CategoryForm({
   const isPending =
     createCategory.isPending || updateCategory.isPending;
 
-  const isError =
-    createCategory.isError || updateCategory.isError;
-
   function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      toastManager.add({
+        title: "Informe o nome da categoria.",
+      });
+
+      return;
+    }
+
+    const order = Number(displayOrder);
+
+    if (
+      !displayOrder.trim() ||
+      !Number.isInteger(order) ||
+      order < 0 ||
+      order > 2147483647
+    ) {
+      toastManager.add({
+        title: "Informe uma ordem de exibição válida.",
+      });
+
+      return;
+    }
 
     const data = {
       name: name.trim(),
-      icon: icon.trim() || undefined,
+      icon: icon.trim() || null,
+      displayOrder: order,
       active,
     };
 
@@ -51,16 +82,35 @@ export function CategoryForm({
         },
         {
           onSuccess: () => {
+            toastManager.add({
+              title: "Categoria atualizada com sucesso!",
+            });
+
             onCancel?.();
+          },
+          onError: () => {
+            toastManager.add({
+              title: "Erro ao atualizar categoria.",
+            });
           },
         }
       );
     } else {
       createCategory.mutate(data, {
         onSuccess: () => {
+          toastManager.add({
+            title: "Categoria cadastrada com sucesso!",
+          });
+
           setName("");
           setIcon("");
+          setDisplayOrder("0");
           setActive(true);
+        },
+        onError: () => {
+          toastManager.add({
+            title: "Erro ao cadastrar categoria.",
+          });
         },
       });
     }
@@ -93,11 +143,37 @@ export function CategoryForm({
         />
       </div>
 
+      <div className="space-y-2">
+        <Label htmlFor="displayOrder">
+          Ordem de exibição
+        </Label>
+
+        <Input
+          id="displayOrder"
+          type="number"
+          min={0}
+          max={2147483647}
+          step={1}
+          value={displayOrder}
+          onChange={(event) =>
+            setDisplayOrder(event.target.value)
+          }
+          required
+        />
+
+        <p className="text-xs text-muted-foreground">
+          Quanto menor o número, mais acima a categoria
+          será exibida.
+        </p>
+      </div>
+
       <div className="flex items-center gap-2">
         <Checkbox
           id="active"
           checked={active}
-          onCheckedChange={(checked) => setActive(checked === true)}
+          onCheckedChange={(checked) =>
+            setActive(checked === true)
+          }
         />
 
         <Label htmlFor="active">Categoria ativa</Label>
@@ -123,12 +199,6 @@ export function CategoryForm({
           </Button>
         )}
       </div>
-
-      {isError && (
-        <p className="text-sm text-red-500">
-          Erro ao salvar categoria.
-        </p>
-      )}
     </form>
   );
 }
